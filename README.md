@@ -1,32 +1,37 @@
-# RPi sound recognition bundle for Droniada 2026
 
-Ten folder zawiera pliki potrzebne na Raspberry Pi do finalnego rozpoznawania dzwieku.
+# Raspberry Pi Sound Recognition System — Droniada 2026
 
-## Zawartosc
+This directory contains the software required to perform acoustic signal recognition on a Raspberry Pi for the Droniada 2026 competition.
+
+The system uses Fourier-based audio analysis, acoustic fingerprinting and session-level voting to classify recorded sounds.
+
+## Repository Structure
 
 ```text
 rpi_sound_recognition/
-  analyze_sound.py                  rdzen Fourier/fingerprint
-  sound_recognition_api.py          mission-level API z glosowaniem sesji
-  serial_top_session_capture.py     odbior danych z ESP, top mic only
-  recognize_session.py              CLI do rozpoznania zapisanej sesji
-  requirements.txt                  zaleznosci Pythona
-  sounds_wav/*.wav                  biblioteka referencyjna fingerprintow
+  analyze_sound.py                  Fourier analysis and fingerprinting core
+  sound_recognition_api.py          Mission-level API with session voting
+  serial_top_session_capture.py     Serial data acquisition from ESP (top microphone only)
+  recognize_session.py              CLI for recorded session classification
+  requirements.txt                  Python dependencies
+  sounds_wav/*.wav                  Reference audio fingerprint library
 ```
 
-System uzywa tylko mikrofonu `top`.
+The current implementation uses only the `top` microphone.
 
-## Instalacja
+## Installation
+
+Install the required Python dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-## Zbieranie danych z ESP
+## Audio Data Acquisition from ESP
 
-ESP wysyla pojedynczy strumien PCM16 z mikrofonu `top`.
+The ESP microcontroller transmits a single PCM16 audio stream from the `top` microphone.
 
-Przyklad nagrania 60 sekund:
+Example of a 60-second recording session:
 
 ```bash
 python serial_top_session_capture.py \
@@ -38,7 +43,7 @@ python serial_top_session_capture.py \
   --duration-seconds 60
 ```
 
-Zapisuje:
+The recorded audio segments are saved in the following directory structure:
 
 ```text
 sessions/woda/top/capture_1.wav
@@ -46,26 +51,32 @@ sessions/woda/top/capture_2.wav
 ...
 ```
 
-Okna maja domyslnie:
+Default audio segmentation parameters:
 
 ```text
-window = 5 s
-overlap = 1 s
+Window length = 5 s
+Overlap       = 1 s
 ```
 
-## Rozpoznawanie sesji
+## Session-Level Sound Recognition
+
+To classify a previously recorded audio session, run:
 
 ```bash
 python recognize_session.py --session sessions/woda
 ```
 
-Wynik:
+The system returns the final classification result, confidence score, individual class votes and the number of processed audio windows.
+
+Example output format:
 
 ```text
-FINAL label=<klasa> confidence=<confidence> votes={<glosy>} windows=<liczba_okien>
+FINAL label=<class> confidence=<confidence> votes={<votes>} windows=<number_of_windows>
 ```
 
-## Uzycie jako API
+## Python API Integration
+
+The recognition system provides a mission-level Python API for integration with external applications.
 
 ```python
 from pathlib import Path
@@ -80,16 +91,32 @@ print(report.result.confidence)
 print(report.votes)
 ```
 
-## Klasy
+## Supported Sound Classes
 
-Etykiety zwracane przez obecny system:
+The current implementation returns the following classification labels:
 
-```text
-cieknaca_woda
-pozar_lasu
-armatohaubica_krab
-bomba_lotnicza
-kolumna_pancerna
-bron_maszynowa
-unknown
-```
+| Classification label | Description |
+|---|---|
+| `cieknaca_woda` | Flowing water |
+| `pozar_lasu` | Forest fire |
+| `armatohaubica_krab` | Krab self-propelled howitzer |
+| `bomba_lotnicza` | Aerial bomb |
+| `kolumna_pancerna` | Armored vehicle convoy |
+| `bron_maszynowa` | Machine gun fire |
+| `unknown` | Unknown sound |
+
+Original classification labels are preserved to maintain compatibility with the existing software.
+
+## Technologies and Methods
+
+- Python
+- Raspberry Pi
+- ESP32
+- Fourier analysis
+- Acoustic fingerprinting
+- Digital signal processing (DSP)
+- PCM16 audio acquisition
+- High-speed serial communication
+- Overlapping audio window segmentation
+- Session-level classification and voting
+- Mission-level API integration
